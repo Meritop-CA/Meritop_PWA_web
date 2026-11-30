@@ -1,0 +1,81 @@
+<div
+  class="terms-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="terms-modal-title">
+  <div class="terms-dialog">
+    <header class="terms-header">
+      <div>
+        <h3 id="terms-modal-title">Términos y condiciones</h3>
+        @if (brandName()) {
+          <p class="terms-subtitle">{{ brandName() }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="terms-close"
+        aria-label="Cerrar"
+        (click)="cancel()">
+        ✕
+      </button>
+    </header>
+
+    <div
+      #scrollContainer
+      class="terms-body"
+      tabindex="0"
+      (scroll)="onScroll()">
+      @if (loading()) {
+        <div class="terms-status" role="status" aria-live="polite">
+          <span class="terms-spinner" aria-hidden="true"></span>
+          <p>Cargando términos y condiciones…</p>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="terms-error">
+          <div class="m-alert danger" role="alert">{{ error() }}</div>
+          <div class="terms-error-actions">
+            <button type="button" class="m-btn" (click)="loadPdf()">
+              Reintentar
+            </button>
+            <a
+              class="terms-fallback-link"
+              [href]="pdfUrl()"
+              target="_blank"
+              rel="noopener noreferrer">
+              Abrir PDF en nueva pestaña
+            </a>
+          </div>
+        </div>
+      }
+
+      <div #pagesHost class="terms-pages" [class.is-hidden]="loading() || !!error()"></div>
+    </div>
+
+    <footer class="terms-footer">
+      @if (!loading() && !error()) {
+        <p class="terms-hint" [class.is-ready]="scrolledToEnd()">
+          @if (scrolledToEnd()) {
+            Has llegado al final del documento. Ya puedes aceptar para continuar.
+          } @else {
+            Desplázate hasta el final del documento para habilitar la aceptación.
+          }
+        </p>
+      }
+
+      <div class="terms-actions">
+        <button type="button" class="m-btn m-btn--ghost" (click)="cancel()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="m-btn"
+          [disabled]="!scrolledToEnd() || loading() || !!error()"
+          (click)="accept()">
+          Aceptar y continuar
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

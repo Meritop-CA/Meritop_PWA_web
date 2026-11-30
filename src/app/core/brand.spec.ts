@@ -19,3 +19,15 @@ describe('Browser tab icon', () => {
     expect(brandForHost('localhost').favicon).toBe('isotipo_Xtracash.png');
   });
 });
+
+describe('Localhost brand override', () => {
+  it('allows ?brand= override only on localhost and ignores it on production domains', () => {
+    const localOverride = brandForHost('localhost', '?brand=neovaloresform.meritop.com');
+    expect(localOverride.name).toBe('Neovalores');
+    expect(localOverride.logo).toBe('NeovaloresFondoNegro.png');
+
+    const prodAttempt = brandForHost('xtracashform.meritop.com', '?brand=neovaloresform.meritop.com');
+    expect(prodAttempt.name).toBe('xtracash');
+    expect(prodAttempt.logo).toBe('logo_version_color.png');
+  });
+});

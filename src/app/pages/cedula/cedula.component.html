@@ -61,4 +61,12 @@
       }
     </button>
   </form>
+
+  @if (mostrarTerminos() && termsPdfUrl) {
+    <app-terms-modal
+      [pdfUrl]="termsPdfUrl"
+      [brandName]="brand.name"
+      (accepted)="aceptarTerminos()"
+      (cancelled)="cancelarTerminos()" />
+  }
 </section>

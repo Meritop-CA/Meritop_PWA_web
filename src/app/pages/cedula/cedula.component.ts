@@ -1,13 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AppConfigService } from '../../core/app-config.service';
+import { CURRENT_BRAND } from '../../core/brand';
 import { RegistroService } from '../../core/registro.service';
 import { ApiError, Nacionalidad, TIPOS_DOCUMENTO } from '../../core/registro.models';
+import { TermsModalComponent } from '../../shared/terms-modal/terms-modal.component';
 
 @Component({
   selector: 'app-cedula',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TermsModalComponent],
   templateUrl: './cedula.component.html',
   styleUrl: './cedula.component.scss'
 })
@@ -15,12 +18,16 @@ export class CedulaComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly servicio = inject(RegistroService);
+  private readonly appConfig = inject(AppConfigService);
+  readonly brand = inject(CURRENT_BRAND);
 
   /** V, E y P: persona natural; J: persona jurídica. */
   readonly tiposDocumento = TIPOS_DOCUMENTO;
 
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+  readonly mostrarTerminos = signal(false);
+  readonly termsPdfUrl = this.appConfig.termsPdfUrlForCurrentHost();
 
   readonly form = this.fb.nonNullable.group({
     nacionalidad: this.fb.nonNullable.control<Nacionalidad>('V', Validators.required),
@@ -46,6 +53,24 @@ export class CedulaComponent {
       return;
     }
 
+    if (this.termsPdfUrl) {
+      this.mostrarTerminos.set(true);
+      return;
+    }
+
+    this.consultarCedula();
+  }
+
+  aceptarTerminos(): void {
+    this.mostrarTerminos.set(false);
+    this.consultarCedula();
+  }
+
+  cancelarTerminos(): void {
+    this.mostrarTerminos.set(false);
+  }
+
+  private consultarCedula(): void {
     const { nacionalidad, cedula } = this.form.getRawValue();
     this.cargando.set(true);
 
