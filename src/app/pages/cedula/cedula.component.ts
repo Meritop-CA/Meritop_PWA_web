@@ -1,10 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AppConfigService } from '../../core/app-config.service';
 import { CURRENT_BRAND } from '../../core/brand';
 import { RegistroService } from '../../core/registro.service';
-import { ApiError, Nacionalidad, TIPOS_DOCUMENTO } from '../../core/registro.models';
+import { ApiError, Nacionalidad, RegistroEstatus, TIPOS_DOCUMENTO } from '../../core/registro.models';
 import { TermsModalComponent } from '../../shared/terms-modal/terms-modal.component';
 
 @Component({
@@ -26,7 +26,8 @@ export class CedulaComponent {
 
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly mostrarTerminos = signal(false);
+  private readonly estatusPendiente = signal<RegistroEstatus | null>(null);
+  readonly mostrarTerminos = computed(() => this.estatusPendiente() !== null);
   readonly termsPdfUrl = this.appConfig.termsPdfUrlForCurrentHost();
 
   readonly form = this.fb.nonNullable.group({
@@ -53,38 +54,40 @@ export class CedulaComponent {
       return;
     }
 
-    if (this.termsPdfUrl) {
-      this.mostrarTerminos.set(true);
-      return;
-    }
-
-    this.consultarCedula();
-  }
-
-  aceptarTerminos(): void {
-    this.mostrarTerminos.set(false);
-    this.consultarCedula();
-  }
-
-  cancelarTerminos(): void {
-    this.mostrarTerminos.set(false);
-  }
-
-  private consultarCedula(): void {
     const { nacionalidad, cedula } = this.form.getRawValue();
     this.cargando.set(true);
 
     this.servicio.consultar(nacionalidad, cedula).subscribe({
       next: estatus => {
         this.cargando.set(false);
-        this.servicio.actual.set(estatus);
-        this.router.navigate(['/registro']);
+        if (this.termsPdfUrl && estatus.estatusCodigo === 'PENDIENTE_REGISTRO') {
+          this.estatusPendiente.set(estatus);
+          return;
+        }
+        this.continuarARegistro(estatus);
       },
       error: (e: ApiError) => {
         this.cargando.set(false);
         this.error.set(e.mensaje);
       }
     });
+  }
+
+  aceptarTerminos(): void {
+    const estatus = this.estatusPendiente();
+    this.estatusPendiente.set(null);
+    if (estatus) {
+      this.continuarARegistro(estatus);
+    }
+  }
+
+  cancelarTerminos(): void {
+    this.estatusPendiente.set(null);
+  }
+
+  private continuarARegistro(estatus: RegistroEstatus): void {
+    this.servicio.actual.set(estatus);
+    this.router.navigate(['/registro']);
   }
 
   get cedulaInvalida(): boolean {
